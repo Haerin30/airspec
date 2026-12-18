@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AirSpec — 3D Hand-Gesture Car Inspector</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" data-theme="light">
+      <!-- Fullscreen 3D Showroom Viewport -->
+      <div id="viewport"></div>
+
+      <!-- Dropzone Overlay for custom .glb/.gltf models -->
+      <div id="drop-overlay" class="drop-overlay hidden">
+        <div class="drop-card">
+          <div class="drop-icon">🚗</div>
+          <h2>Drop 3D Car Model</h2>
+          <p>Supports <code>.glb</code> and <code>.gltf</code> files</p>
+        </div>
+      </div>
+
+      <!-- Top Navigation Bar -->
+      <header class="top-bar">
+        <!-- Top Left: Emblem Crest -->
+        <div class="crest-badge" title="AirSpec — 3D Hand-Gesture Car Inspector">
+          <svg viewBox="0 0 36 44" fill="none" aria-hidden="true">
+            <path
+              d="M4 4H32V23C32 32.5 24.5 39 18 41.5C11.5 39 4 32.5 4 23V4Z"
+              fill="#d9a441"
+              stroke="#1a1d24"
+              stroke-width="2"
+            />
+            <path d="M7 7H18V22H7V7Z" fill="#c82333" />
+            <path d="M18 22H29V23C29 30.2 23.5 35.5 18 37.8V22Z" fill="#c82333" />
+            <path d="M18 7H29V22H18V7Z" fill="#181b22" />
+            <path d="M7 22H18V37.8C12.5 35.5 7 30.2 7 23V22Z" fill="#181b22" />
+            <path d="M18 11L21 20H15L18 11Z" fill="#f3d27a" />
+          </svg>
+        </div>
+
+        <!-- Top Center: 3-Icon Navigation Pill + Live Hand Status Pill -->
+        <div class="top-center-stack">
+          <div class="icon-pill">
+            <button class="circle-icon-btn" id="btn-home" title="Reset Gallery View (R)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 10.5L12 3l9 7.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M5.5 9.5V20h13V9.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button class="circle-icon-btn" id="btn-switch-model-icon" title="Switch Car Model (Ferrari 458 / AERO V12)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3.5 12h17M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18" />
+              </svg>
+            </button>
+            <button class="circle-icon-btn" id="btn-hand-pill" title="Toggle MediaPipe Hand Gestures">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" stroke-linecap="round" />
+                <path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2a8 8 0 0 1-7.4-5l-1.9-4.5a1.8 1.8 0 0 1 3.2-1.5L7 12" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Compact Live Gesture / Hand Control Trigger Pill -->
+          <button class="gesture-pill" id="gesture-banner" title="Click to toggle Hand Tracking Camera">
+            <span class="status-dot" id="tracking-dot"></span>
+            <span class="gesture-emoji" id="gesture-emoji">✋</span>
+            <span class="gesture-label" id="gesture-label">Enable Hand Control</span>
+            <div class="hold-bar-wrap" id="hold-bar-wrap">
+              <div class="hold-bar" id="hold-bar"></div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Top Right: 4-Icon Action Pill (Theme, X-Ray, Load .GLB, Export .GLB) -->
+        <div class="icon-pill">
+          <button class="circle-icon-btn" id="btn-theme-cycle" title="Cycle Lighting: Gallery / Dark Studio / Neon Night (L)">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21 13.2A8.5 8.5 0 0 1 10.8 3a8.5 8.5 0 1 0 10.2 10.2Z" />
+            </svg>
+          </button>
+          <button class="circle-icon-btn" id="btn-xray" title="Toggle X-Ray Wireframe Inspection (X)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-4-4" stroke-linecap="round" />
+            </svg>
+          </button>
+          <label class="circle-icon-btn" title="Load Custom .GLB / .GLTF Car Model">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 16V4m0 0l-4 4m4-4l4 4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" />
+            </svg>
+            <input type="file" id="glb-input" accept=".glb,.gltf" hidden />
+          </label>
+          <button class="circle-icon-btn" id="btn-export-glb" title="Export Current 3D Car as .GLB">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 4v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hero Title Left + Price & Model Switch Right -->
+      <div class="hero-meta-left">
+        <h1 class="brand-heading" id="brand-heading">FERRARI</h1>
+        <p class="model-subheading" id="model-subheading">458 ITALIA.</p>
+      </div>
+
+      <div class="hero-meta-right">
+        <div class="price-tag" id="price-tag">$ 245 000,00</div>
+        <button class="switch-link" id="btn-switch-model-text">
+          <span id="switch-model-label">Switch to AirSpec V12</span> ›
+        </button>
+      </div>
+
+      <!-- Right-Edge Vertical Floating 3-Icon Pill (Explode, Turntable, Hand Camera) -->
+      <aside class="right-rail">
+        <button class="rail-btn accent" id="btn-doors" title="Explode / Open Doors & Active Aero (E)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v5m0 8v5M8 7l4-4 4 4M8 17l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="rail-btn active" id="btn-turntable" title="Toggle Auto-Turntable Spin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" />
+            <path d="M21 4v5h-5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="rail-btn" id="btn-toggle-cam-drawer" title="Show / Hide Hand Tracking Camera & Gestures">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke-linecap="round" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+        </button>
+      </aside>
+
+      <!-- Collapsible MediaPipe Hand Tracking Popover (Sleek Floating Card) -->
+      <aside class="hand-popover hidden" id="hand-popover">
+        <div class="popover-header">
+          <div class="popover-title-group">
+            <span class="cam-badge" id="cam-status-badge">OFFLINE</span>
+            <span class="cam-fps" id="cam-fps"></span>
+          </div>
+          <div class="popover-actions">
+            <button class="btn-cam-toggle" id="btn-toggle-cam">Start Camera</button>
+            <button class="popover-close" id="btn-close-popover" title="Hide Panel">×</button>
+          </div>
+        </div>
+        <div class="camera-stage">
+          <video id="webcam" autoplay playsinline muted></video>
+          <canvas id="hand-canvas"></canvas>
+          <div class="camera-placeholder" id="camera-placeholder">
+            <span class="placeholder-emoji">✋</span>
+            <p>Click <strong>Start Camera</strong> for MediaPipe hand control</p>
+          </div>
+          <div class="camera-error hidden" id="camera-error"></div>
+        </div>
+        <ul class="mini-gesture-list" id="gesture-list">
+          <li data-gesture="ORBIT"><span>👌</span><strong>Pinch + Move</strong><em>Orbit</em></li>
+          <li data-gesture="ZOOM"><span>🤏</span><strong>2-Hand Pinch</strong><em>Zoom &amp; Pan</em></li>
+          <li data-gesture="EXPLODE"><span>🙌</span><strong>2 Hands Up/Down</strong><em>Explode</em></li>
+          <li data-gesture="PAINT"><span>✌️</span><strong>Peace (Hold)</strong><em>Paint</em></li>
+          <li data-gesture="XRAY"><span>☝️</span><strong>Point (Hold)</strong><em>X-Ray</em></li>
+          <li data-gesture="LIGHTING"><span>👍</span><strong>Thumb (Hold)</strong><em>Lighting</em></li>
+        </ul>
+      </aside>
+
+      <!-- Floating Turntable Angle Stepper Pill (< >) -->
+      <div class="turntable-pill">
+        <button class="turntable-arrow" id="btn-angle-prev" title="Previous Camera Angle">‹</button>
+        <button class="turntable-arrow" id="btn-angle-next" title="Next Camera Angle">›</button>
+      </div>
+
+      <!-- Bottom 3-Card Configurator Shelf (COLORS / WHEELS / LIGHTS) -->
+      <section class="config-shelf">
+        <button class="shelf-nav shelf-prev" id="btn-shelf-prev" title="Previous Paint Color">‹</button>
+
+        <div class="shelf-cards">
+          <!-- Card 1: COLORS -->
+          <div class="config-card">
+            <h2 class="card-title">COLORS</h2>
+            <div class="swatch-carousel" id="swatch-row"></div>
+          </div>
+
+          <!-- Card 2: WHEELS -->
+          <div class="config-card">
+            <h2 class="card-title">WHEELS</h2>
+            <div class="wheel-carousel" id="wheel-row"></div>
+          </div>
+
+          <!-- Card 3: LIGHTS -->
+          <div class="config-card">
+            <div class="card-title-row">
+              <h2 class="card-title">LIGHTS</h2>
+              <button class="headlights-chip active" id="btn-lights" title="Toggle Car Headlights & Taillights">
+                Beam On
+              </button>
+            </div>
+            <div class="lights-carousel" id="lights-row">
+              <button class="light-disc active" data-light="gallery" title="Gallery Daylight">
+                <span class="disc-visual disc-gallery"></span>
+                <span class="disc-caption">Gallery</span>
+              </button>
+              <button class="light-disc" data-light="studio" title="Dark Studio">
+                <span class="disc-visual disc-studio"></span>
+                <span class="disc-caption">Studio</span>
+              </button>
+              <button class="light-disc" data-light="neon" title="Neon Night">
+                <span class="disc-visual disc-neon"></span>
+                <span class="disc-caption">Neon</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button class="shelf-nav shelf-next" id="btn-shelf-next" title="Next Paint Color">›</button>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,884 @@
+:root {
+  --bg: #e8ebf0;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-solid: #ffffff;
+  --surface-hover: #f3f5f8;
+  --border: rgba(15, 23, 42, 0.07);
+  --text: #14171f;
+  --muted: #6b7280;
+  --accent: #c82333;
+  --live: #10b981;
+  --shadow-sm: 0 6px 20px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.09);
+  --pill-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+#app[data-theme='dark'] {
+  --bg: #0b0e14;
+  --surface: rgba(18, 22, 32, 0.82);
+  --surface-solid: rgba(22, 27, 39, 0.94);
+  --surface-hover: rgba(255, 255, 255, 0.09);
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f3f6fb;
+  --muted: #94a3b8;
+  --accent: #ef4444;
+  --live: #34d399;
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 18px 42px rgba(0, 0, 0, 0.5);
+  --pill-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app,
+#viewport {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#viewport canvas:active {
+  cursor: grabbing;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* --- Top Navigation Bar --- */
+.top-bar {
+  position: fixed;
+  top: 24px;
+  left: 36px;
+  right: 36px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.top-bar > * {
+  pointer-events: auto;
+}
+
+.crest-badge {
+  width: 34px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.14));
+}
+
+.crest-badge svg {
+  width: 100%;
+  height: 100%;
+}
+
+.top-center-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.circle-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.circle-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.circle-icon-btn:hover {
+  background: var(--surface-hover);
+}
+
+.circle-icon-btn:active {
+  transform: scale(0.93);
+}
+
+.circle-icon-btn.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.circle-icon-btn.live {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--live);
+}
+
+/* Compact Live Gesture Status / Trigger Pill */
+.gesture-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.gesture-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.gesture-pill.active {
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.status-dot.live {
+  background: var(--live);
+  box-shadow: 0 0 8px var(--live);
+}
+
+.gesture-emoji {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.hold-bar-wrap {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(15, 23, 42, 0.08);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.hold-bar-wrap.visible {
+  opacity: 1;
+}
+
+.hold-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0ea5e9, #10b981);
+  transition: width 0.05s linear;
+}
+
+/* --- Hero Meta (Left Title & Right Price) --- */
+.hero-meta-left {
+  position: fixed;
+  top: 86px;
+  left: 36px;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.brand-heading {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: var(--text);
+}
+
+.model-subheading {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.hero-meta-right {
+  position: fixed;
+  top: 88px;
+  right: 36px;
+  text-align: right;
+  z-index: 15;
+}
+
+.price-tag {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.switch-link {
+  margin-top: 3px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.switch-link:hover {
+  color: var(--text);
+}
+
+/* --- Right-Edge Floating Vertical 3-Icon Pill --- */
+.right-rail {
+  position: fixed;
+  right: 32px;
+  top: 47%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 20;
+}
+
+.rail-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.rail-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.rail-btn:hover {
+  background: var(--surface-hover);
+}
+
+.rail-btn.accent {
+  color: var(--accent);
+}
+
+.rail-btn.accent.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.rail-btn.active:not(.accent) {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* --- Collapsible MediaPipe Hand Tracking Popover --- */
+.hand-popover {
+  position: fixed;
+  top: 146px;
+  right: 84px;
+  width: 268px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.popover-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cam-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--muted);
+}
+
+.cam-badge.live {
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--live);
+}
+
+.cam-badge.loading {
+  background: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+}
+
+.cam-fps {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.popover-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-cam-toggle {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.btn-cam-toggle:hover {
+  opacity: 0.88;
+}
+
+.btn-cam-toggle.stop {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.popover-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.camera-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0f131c;
+}
+
+#webcam,
+#hand-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#webcam {
+  opacity: 0.82;
+}
+
+.camera-placeholder,
+.camera-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.camera-error {
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.45);
+}
+
+.placeholder-emoji {
+  font-size: 24px;
+}
+
+.mini-gesture-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.mini-gesture-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  border: 1px solid transparent;
+  font-size: 10.5px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mini-gesture-list li.highlight {
+  border-color: var(--live);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.mini-gesture-list li span {
+  font-size: 13px;
+  margin-bottom: 1px;
+}
+
+.mini-gesture-list li strong {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mini-gesture-list li em {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+/* --- Floating Turntable < > Pill --- */
+.turntable-pill {
+  position: fixed;
+  bottom: 184px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 18;
+}
+
+.turntable-arrow {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.turntable-arrow:hover {
+  background: var(--surface-hover);
+}
+
+/* --- Bottom 3-Card Configurator Shelf --- */
+.config-shelf {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1140px, calc(100vw - 56px));
+  display: flex;
+  align-items: center;
+  gap: 0;
+  z-index: 20;
+}
+
+.shelf-cards {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.config-card {
+  height: 146px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-title-row {
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text);
+  text-transform: uppercase;
+}
+
+.headlights-chip {
+  position: absolute;
+  right: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.headlights-chip.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+.shelf-nav {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--pill-shadow);
+  cursor: pointer;
+  z-index: 5;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.shelf-prev {
+  margin-right: -15px;
+}
+
+.shelf-next {
+  margin-left: -15px;
+}
+
+.shelf-nav:hover {
+  transform: scale(1.08);
+}
+
+/* Card 1: COLORS Swatch Row (Enlarged active swatch like reference) */
+.swatch-carousel {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 3px 8px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: width 0.2s ease, height 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.08);
+}
+
+.swatch.active {
+  width: 56px;
+  height: 56px;
+  border-color: #ffffff;
+  box-shadow: inset 0 4px 10px rgba(255, 255, 255, 0.4), 0 10px 22px rgba(15, 23, 42, 0.22);
+}
+
+/* Card 2: WHEELS Carousel (Crisp SVG multi-spoke alloys) */
+.wheel-carousel {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.wheel-option {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: width 0.2s ease, height 0.2s ease, opacity 0.18s ease, transform 0.18s ease;
+}
+
+.wheel-option svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.14));
+}
+
+.wheel-option:hover {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.wheel-option.active {
+  width: 78px;
+  height: 78px;
+  opacity: 1;
+}
+
+/* Card 3: LIGHTS Circular Atmospheric Preview Discs */
+.lights-carousel {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.light-disc {
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.disc-visual {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: block;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+  transition: width 0.2s ease, height 0.2s ease, box-shadow 0.2s ease;
+}
+
+.disc-gallery {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #dce3ec 55%, #b6c2d1 100%);
+}
+
+.disc-studio {
+  background: radial-gradient(circle at 35% 28%, #475569 0%, #1e293b 52%, #070a10 100%);
+}
+
+.disc-neon {
+  background: radial-gradient(circle at 28% 28%, #22d3ee 0%, #312e81 48%, #be185d 100%);
+}
+
+.disc-caption {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.light-disc:hover {
+  transform: translateY(-2px);
+  color: var(--text);
+}
+
+.light-disc.active {
+  color: var(--text);
+}
+
+.light-disc.active .disc-visual {
+  width: 68px;
+  height: 68px;
+  border-color: var(--accent);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.24);
+}
+
+/* Drop Overlay */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drop-card {
+  border: 2px dashed #ffffff;
+  border-radius: 26px;
+  padding: 44px 64px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.94);
+  color: #14171f;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.drop-icon {
+  font-size: 44px;
+  margin-bottom: 10px;
+}
+
+.drop-card h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.drop-card p {
+  color: #64748b;
+  font-size: 13.5px;
+}
+
+@media (max-width: 960px) {
+  .top-bar {
+    left: 16px;
+    right: 16px;
+    top: 16px;
+  }
+
+  .hero-meta-left {
+    left: 16px;
+    top: 72px;
+  }
+
+  .brand-heading {
+    font-size: 24px;
+  }
+
+  .hero-meta-right {
+    right: 16px;
+    top: 74px;
+  }
+
+  .config-shelf {
+    width: calc(100vw - 24px);
+    bottom: 14px;
+  }
+
+  .shelf-cards {
+    gap: 10px;
+  }
+
+  .config-card {
+    height: 128px;
+    padding: 10px 10px 12px;
+  }
+
+  .swatch {
+    width: 28px;
+    height: 28px;
+  }
+
+  .swatch.active {
+    width: 42px;
+    height: 42px;
+  }
+
+  .turntable-pill {
+    bottom: 152px;
+  }
+}
