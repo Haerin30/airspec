@@ -92,6 +92,12 @@ export function classifyHand(lm, wasPinching = false) {
     x: 1 - (lm[WRIST].x + lm[MIDDLE_MCP].x) * 0.5,
     y: (lm[WRIST].y + lm[MIDDLE_MCP].y) * 0.5,
   };
+  // Mirrored screen-space roll angle (wrist -> middle knuckle): increases clockwise, decreases counter-clockwise
+  const wristX = 1 - lm[WRIST].x;
+  const wristY = lm[WRIST].y;
+  const midX = 1 - lm[MIDDLE_MCP].x;
+  const midY = lm[MIDDLE_MCP].y;
+  const handAngle = Math.atan2(midY - wristY, midX - wristX);
 
   let pose = 'OTHER';
   if (isPinching) {
@@ -118,6 +124,7 @@ export function classifyHand(lm, wasPinching = false) {
     pinchRatio,
     pinchPoint,
     palmCenter,
+    handAngle,
     palmSize,
     fingers: { thumbUp, indexUp, middleUp, ringUp, pinkyUp },
   };
@@ -170,6 +177,13 @@ export class GestureEngine {
     this.smoothVertDist = null;
     this.prevVertDist = null;
 
+    this.rotateZoomEngaged = false;
+    this.rotateAnchorAngle = null;
+    this.smoothRotateAngle = null;
+    this.prevRotateAngle = null;
+    this.lastRotateMoveTime = 0;
+    this.lastRotateDir = 0;
+
     this.activeHoldPose = null;
     this.holdStartTime = 0;
     this.lastActionTriggerTime = 0;
@@ -201,6 +215,7 @@ export class GestureEngine {
     // 1. TWO-HAND PINCH -> Smooth Zoom (distance) + Pan (midpoint)
     if (pinchingHands.length >= 2) {
       this._clearVerticalExplode();
+      this._clearRotateZoom();
       this.activeHoldPose = null;
       this.smoothSinglePinch = null;
       this.prevSinglePinch = null;
@@ -274,6 +289,7 @@ export class GestureEngine {
 
       if (isVerticalStack) {
         this.verticalExplodeEngaged = true;
+        this._clearRotateZoom();
         this.activeHoldPose = null;
         this.smoothSinglePinch = null;
         this.prevSinglePinch = null;
@@ -315,6 +331,7 @@ export class GestureEngine {
 
     // 2. ONE-HAND PINCH -> Smooth 360° Orbit
     if (pinchingHands.length === 1) {
+      this._clearRotateZoom();
       this.activeHoldPose = null;
       const p = pinchingHands[0].pinchPoint;
       const alpha = 0.38;
@@ -357,6 +374,7 @@ export class GestureEngine {
     const mapping = this.holdMappings.get(primary.pose);
 
     if (mapping) {
+      this._clearRotateZoom();
       const inCooldown = now - this.lastActionTriggerTime < mapping.cooldownMs;
       if (inCooldown) {
         this.activeHoldPose = null;
@@ -396,17 +414,85 @@ export class GestureEngine {
       return hands;
     }
 
-    // 4. OPEN PALM / NEUTRAL
+    // 4. SINGLE-HAND ROTATION (Open Palm or Closed Fist) -> Dial Zoom In / Out
+    if (primary.pose === 'OPEN_PALM' || primary.pose === 'FIST') {
+      const wrapAngle = (a) => {
+        let r = a;
+        while (r > Math.PI) r -= Math.PI * 2;
+        while (r < -Math.PI) r += Math.PI * 2;
+        return r;
+      };
+
+      const rawAngle = primary.handAngle;
+      if (this.smoothRotateAngle === null) {
+        this.smoothRotateAngle = rawAngle;
+        this.prevRotateAngle = rawAngle;
+        this.rotateAnchorAngle = rawAngle;
+      } else {
+        const diffFromSmooth = wrapAngle(rawAngle - this.smoothRotateAngle);
+        this.smoothRotateAngle = wrapAngle(this.smoothRotateAngle + diffFromSmooth * 0.4);
+
+        const dAngle = wrapAngle(this.smoothRotateAngle - this.prevRotateAngle);
+        this.prevRotateAngle = this.smoothRotateAngle;
+
+        const totalTwist = Math.abs(wrapAngle(this.smoothRotateAngle - this.rotateAnchorAngle));
+
+        if (!this.rotateZoomEngaged && totalTwist > 0.08) {
+          this.rotateZoomEngaged = true;
+          this.lastRotateMoveTime = now;
+        }
+
+        if (this.rotateZoomEngaged) {
+          if (Math.abs(dAngle) > 0.004) {
+            // Clockwise (+dAngle) -> Zoom IN (-radius); Counter-clockwise (-dAngle) -> Zoom OUT (+radius)
+            const zoomDelta = Math.max(-0.55, Math.min(0.55, -dAngle * 4.2));
+            this.onZoom?.(zoomDelta);
+            this.lastRotateMoveTime = now;
+            this.lastRotateDir = dAngle > 0 ? 1 : -1;
+          }
+
+          // Stay in active rotate-zoom HUD briefly while twisting, then gracefully return to neutral
+          if (now - this.lastRotateMoveTime < 340) {
+            primary.rotateZoomActive = true;
+            primary.rotateZoomDir = this.lastRotateDir;
+            this._emitState({
+              id: 'ZOOM',
+              emoji: '🔄',
+              label: this.lastRotateDir > 0 ? 'ROTATE HAND — ZOOM IN' : 'ROTATE HAND — ZOOM OUT',
+              hint: 'Turn hand clockwise to zoom in • Counter-clockwise to zoom out',
+              active: true,
+              holdProgress: 0,
+            });
+            return hands;
+          } else {
+            this.rotateZoomEngaged = false;
+            this.rotateAnchorAngle = this.smoothRotateAngle;
+          }
+        }
+      }
+    } else {
+      this._clearRotateZoom();
+    }
+
+    // 5. OPEN PALM / NEUTRAL
     this.activeHoldPose = null;
     this._emitState({
       id: 'IDLE',
       emoji: '🖐️',
-      label: 'OPEN PALM — NEUTRAL',
-      hint: 'Pinch to orbit • 2-hand pinch to zoom/pan • Hold pose for action',
+      label: 'HAND READY',
+      hint: 'Pinch to orbit • Rotate hand to zoom • 2 hands up/down to explode',
       active: false,
       holdProgress: 0,
     });
     return hands;
+  }
+
+  _clearRotateZoom() {
+    this.rotateZoomEngaged = false;
+    this.rotateAnchorAngle = null;
+    this.smoothRotateAngle = null;
+    this.prevRotateAngle = null;
+    this.lastRotateDir = 0;
   }
 
   _clearVerticalExplode() {
@@ -423,6 +509,7 @@ export class GestureEngine {
     this.smoothDualMid = null;
     this.prevDualMid = null;
     this._clearVerticalExplode();
+    this._clearRotateZoom();
   }
 
   _emitState(state) {

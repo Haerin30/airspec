@@ -157,7 +157,14 @@ export class HandTracker {
       const info = classifiedHands[idx];
       const pinching = info?.isPinching;
       const vertExploding = info?.verticalExplodeActive;
-      const strokeColor = vertExploding ? '#fbbf24' : pinching ? '#34d399' : '#38bdf8';
+      const rotatingZoom = info?.rotateZoomActive;
+      const strokeColor = vertExploding
+        ? '#fbbf24'
+        : rotatingZoom
+        ? '#a855f7'
+        : pinching
+        ? '#34d399'
+        : '#38bdf8';
 
       // Skeleton lines
       ctx.lineWidth = 2.5;
@@ -187,6 +194,20 @@ export class HandTracker {
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 3;
         ctx.stroke();
+      }
+
+      // Glowing dial ring around palm during hand-rotation zoom
+      if (rotatingZoom) {
+        const cx = ((lm[0].x + lm[9].x) * 0.5) * w;
+        const cy = ((lm[0].y + lm[9].y) * 0.5) * h;
+        const angle = Math.atan2((lm[9].y - lm[0].y) * h, (lm[9].x - lm[0].x) * w);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 28, angle - 0.85, angle + 0.85);
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.restore();
       }
     });
 

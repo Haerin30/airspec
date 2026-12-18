@@ -6,6 +6,7 @@ Inspect, explode, and customize 3D cars in mid-air using webcam hand gestures �
 
 - **Real-Time Hand Gesture Controls** (`@mediapipe/tasks-vision`, locally cached WASM + `HandLandmarker`):
   - **👌 1-Hand Pinch + Move**: Orbit 360° smoothly with inertia
+  - **🔄 Rotate Hand (Clockwise / Counter-Clockwise)**: Turn an open palm or fist like a dial to zoom in & out
   - **🤏 2-Hand Pinch**: Spread/squeeze to zoom, move together to pan
   - **🙌 2 Open Hands Up / Down**: Pull apart vertically to explode components / open dihedral doors & active aero; bring back together to close
   - **✌️ Peace Sign (Hold)**: Cycle automotive clearcoat paint finishes

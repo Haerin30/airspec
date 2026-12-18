@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { createProceduralCar } from './proceduralCar.js';
+import { createMetallicFlakeNormalMap, createTireTreadBumpMap } from './textures.js';
 
 export const PAINT_PRESETS = [
   { name: 'Ice Silver', hex: 0xc8d2dc, css: '#cdd6df', metalness: 0.52, roughness: 0.16, clearcoat: 1.0 },
@@ -141,6 +142,11 @@ export class CarManager {
     sceneRoot.updateMatrixWorld(true);
     const modelCenter = new THREE.Vector3(0, 0.65, 0);
 
+    const loader = this.loader;
+    void loader;
+    const flakeNormal = createMetallicFlakeNormalMap();
+    const treadBump = createTireTreadBumpMap();
+
     sceneRoot.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
@@ -149,10 +155,18 @@ export class CarManager {
         const matName = (obj.material?.name || '').toLowerCase();
         const meshName = (obj.name || '').toLowerCase();
 
-        // Ferrari GLB uses "body" for car paint; also match common custom GLB naming
+        // Ferrari GLB uses "body" for car paint; upgrade with micro-flake automotive clearcoat!
         if (matName.includes('body') || matName.includes('paint') || meshName === 'body') {
-          if (!paintMaterials.includes(obj.material)) {
-            paintMaterials.push(obj.material);
+          if (obj.material) {
+            obj.material.normalMap = flakeNormal;
+            obj.material.normalScale = new THREE.Vector2(0.03, 0.03);
+            obj.material.clearcoat = 1.0;
+            obj.material.clearcoatRoughness = 0.04;
+            obj.material.envMapIntensity = 1.55;
+            obj.material.needsUpdate = true;
+            if (!paintMaterials.includes(obj.material)) {
+              paintMaterials.push(obj.material);
+            }
           }
         }
 
@@ -163,7 +177,30 @@ export class CarManager {
           (meshName.includes('wheel') && !matName.includes('tire') && !matName.includes('rubber') && !matName.includes('brake'))
         ) {
           if (obj.material && obj.material.color && !rimMaterials.includes(obj.material)) {
+            obj.material.envMapIntensity = 1.4;
             rimMaterials.push(obj.material);
+          }
+        }
+
+        // Enhance tire / rubber materials with deep satin rubber shading & tread micro-bump
+        if (matName.includes('tire') || matName.includes('rubber') || meshName.includes('tire')) {
+          if (obj.material) {
+            if (obj.material.color) obj.material.color.setHex(0x16181d);
+            obj.material.roughness = 0.85;
+            obj.material.metalness = 0.03;
+            obj.material.bumpMap = treadBump;
+            obj.material.bumpScale = 0.006;
+            obj.material.needsUpdate = true;
+          }
+        }
+
+        // Enhance chrome / metallic trim reflections
+        if (matName.includes('chrome') || matName.includes('metal') || matName.includes('alum')) {
+          if (obj.material) {
+            obj.material.metalness = 0.96;
+            obj.material.roughness = 0.12;
+            obj.material.envMapIntensity = 1.6;
+            obj.material.needsUpdate = true;
           }
         }
 
@@ -171,14 +208,22 @@ export class CarManager {
           emissiveLights.push(obj.material);
         }
 
-        // Refine glass materials on GLB cars so studio reflections stay crisp and smoked instead of milky
-        if (matName.includes('glass') && obj.material && obj.material.isMeshPhysicalMaterial) {
-          obj.material.color.setHex(0x0b1220);
-          obj.material.roughness = 0.04;
-          obj.material.metalness = 0.12;
-          obj.material.transmission = 0;
+        // Crisp dark-tinted automotive glass (applies to any glass material class so windshields & headlamp lenses stay clear!)
+        if (matName.includes('glass') && obj.material) {
+          if (obj.material.color) obj.material.color.setHex(0x05080f);
+          obj.material.roughness = 0.08;
+          obj.material.metalness = 0.05;
+          if ('clearcoat' in obj.material) {
+            obj.material.clearcoat = 0.25;
+            obj.material.clearcoatRoughness = 0.08;
+          }
+          if ('specularIntensity' in obj.material) {
+            obj.material.specularIntensity = 0.28;
+          }
+          obj.material.envMapIntensity = 0.42;
+          if ('transmission' in obj.material) obj.material.transmission = 0;
           obj.material.transparent = true;
-          obj.material.opacity = 0.56;
+          obj.material.opacity = 0.44;
           obj.material.needsUpdate = true;
         }
 
